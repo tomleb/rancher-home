@@ -2,7 +2,7 @@
   "repos": {
     "rancher": {
       "upstream": "rancher/rancher",
-      "fork": "tomleb/rancher-rancher",
+      "fork": "tomleb/rancher",
       "branch": { "strategy": "release-branch" }
     },
     "steve": {

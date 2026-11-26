@@ -10,7 +10,7 @@ Each repo is cloned once, as a bare repo under `$RANCHER_WORKSPACE/.bare/` (defa
 repo. Don't clone them by hand: `new-task` creates the bare clones the first time a
 repo is used.
 
-- rancher (Rancher server and agent): upstream rancher/rancher, fork tomleb/rancher-rancher. Release branches are `release/vX.Y`.
+- rancher (Rancher server and agent): upstream rancher/rancher, fork tomleb/rancher. Release branches are `release/vX.Y`.
 - steve (Kubernetes API proxy used by Rancher): upstream rancher/steve, fork tomleb/rancher-steve. Branch per Rancher minor, mapped in `VERSION.md` on upstream `main`.
 - webhook (Rancher admission webhook): upstream rancher/webhook, fork tomleb/rancher-webhook. Branch per Rancher minor, mapped in `VERSION.md` on upstream `main`.
 - wrangler (controller framework): upstream rancher/wrangler, fork tomleb/rancher-wrangler. Not tied to Rancher release lines.
