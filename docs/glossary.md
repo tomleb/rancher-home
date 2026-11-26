@@ -1,7 +1,7 @@
 # Glossary
 
-Shared vocabulary for Rancher work. Each entry has a short definition, where it
-lives, and, where it has caused confusion before, what it is not.
+Shared vocabulary for Rancher work. Each entry defines the term precisely
+enough to tell it apart from similar terms, and says where it lives.
 
 Links are pinned to commits so they don't drift. They were checked against:
 
@@ -18,7 +18,9 @@ rancher/frameworks-automation 40ebf69a19 (main)
 ### Release line
 
 A Rancher minor version (`v2.16`) and every branch, in every repo, that ships
-in it. Almost every task targets exactly one release line.
+in it. A release line is always named by the Rancher minor, never by a
+component's own version: steve `v0.10` is a branch in release line `v2.16`.
+Almost every task targets exactly one release line.
 
 - rancher/rancher: `release/v2.X` is the branch for minor `v2.X`; `main` is
   the development line.
@@ -27,20 +29,18 @@ in it. Almost every task targets exactly one release line.
 - Repos like wrangler and lasso don't follow release lines.
 - `new-task -line v2.16` resolves the branch of every repo for a line.
 
-Not to be confused with a component's own minor: steve `v0.10` is in Rancher
-`v2.16`. "Release line v0.10" isn't a thing.
-
 ### Development line
 
 The next, unreleased Rancher minor: `main` in rancher/rancher (currently v2.17)
-and `main` in every frameworks component. "Rancher main" always means the
-development line, even when a stale `VERSION.md` on a fork or release branch
-says otherwise.
+and `main` in every frameworks component. Its version number is whatever
+upstream `main`'s VERSION.md says, which changes each time Rancher branches.
 
 ### VERSION.md mapping
 
-The table in a frameworks component's `VERSION.md` that maps its branches to
-Rancher minors. For example, webhook's ([VERSION.md](https://github.com/rancher/webhook/blob/70abec7c355bdc839499c759fd039e186b2b6548/VERSION.md)):
+The table in a frameworks component's `VERSION.md`, on upstream `main`, that
+maps its branches to Rancher minors. Only the copy on upstream `main` is
+authoritative; copies on release branches and forks aren't kept up to date.
+For example, webhook's ([VERSION.md](https://github.com/rancher/webhook/blob/70abec7c355bdc839499c759fd039e186b2b6548/VERSION.md)):
 
 ```
 | Webhook Branch | Webhook Minor version | Rancher Minor Version | Chart Major Version |
@@ -48,8 +48,7 @@ Rancher minors. For example, webhook's ([VERSION.md](https://github.com/rancher/
 | release/v0.12  | v0.12                 | v2.16                 | 111                 |
 ```
 
-Always read it from upstream `main`. The copies on release branches and forks
-go stale. Steve calls the column `Matching Rancher Version`; webhook and
+Steve calls the column `Matching Rancher Version`; webhook and
 remotedialer-proxy call it `Rancher Minor Version`.
 
 ### Supported branches
@@ -71,14 +70,12 @@ branch through VERSION.md.
 
 ### Frameworks components
 
-The repos the frameworks team branches together with Rancher, one branch per
-Rancher minor: norman, apiserver, steve, webhook, remotedialer-proxy.
+The repos branched together with Rancher, one branch per Rancher minor:
+norman, apiserver, steve, webhook, remotedialer-proxy. Only these. Other
+Rancher dependencies (wrangler, lasso, dynamiclistener, remotedialer) are
+versioned independently and have no per-minor branches.
 Branching them when Rancher cuts a new minor is "release branching" (new
 `release/v0.Y`, VERSION.md, renovate.json, CI pins, minor-bump tags).
-
-Not to be confused with wrangler, lasso, dynamiclistener and remotedialer.
-Those are dependencies too, but they have their own versioning and no
-per-minor branches.
 
 ### Chart major
 
@@ -207,8 +204,11 @@ an object of that type changes. In Rancher:
 
 ### Controller context
 
-Where, and once for which cluster, a controller runs. It's chosen by the
-`pkg/controllers/` subdirectory:
+Which process a controller runs in, against which cluster, and how many
+copies of it run. It's determined by the `pkg/controllers/` subdirectory, and
+a controller must be placed by what it watches: a management-type controller
+in a per-cluster context runs once per downstream cluster, and a per-cluster
+controller in the management context never sees downstream objects.
 
 ```
 directory                      runs                                   context type
@@ -224,16 +224,16 @@ provisioningv2/, capr/         provisioning v2 / RKE2-K3s (CAPI-based)
 *legacy, *api                  older or API-server-side variants
 ```
 
-Picking the wrong context is a common source of bugs: N× load, or a
-controller that never runs.
-
 ### Extension API server, ext store
 
 Rancher embeds a Kubernetes extension API server (via steve) that serves the
 `ext.cattle.io` group. An **ext store** is a `rest.Storage` implementation
-behind one resource of that group. There's no CRD and nothing in etcd unless
-the store chooses to write something, and it implements only the verbs it
-supports (e.g. get and list only).
+behind one resource of that group. Unlike a CRD, there's no stored object and
+no controller: the store computes each response itself (from memory, other
+resources, or its own backing storage), and supports only the verbs it
+implements (e.g. get and list only). It fits imperative or computed resources
+(requests, per-user views, aggregated data); declarative state that
+controllers reconcile belongs in a CRD.
 
 - Server: [`pkg/ext/extension_apiserver.go`](https://github.com/rancher/rancher/blob/669d48fb728a54856592ff689c277a4f7a26f12e/pkg/ext/extension_apiserver.go)
 - Stores: `pkg/ext/stores/<name>/`, installed in
@@ -243,14 +243,12 @@ supports (e.g. get and list only).
 - Types: [`pkg/apis/ext.cattle.io/v1`](https://github.com/rancher/rancher/blob/669d48fb728a54856592ff689c277a4f7a26f12e/pkg/apis/ext.cattle.io/v1/types.go),
   followed by codegen.
 
-Not to be confused with a CRD plus controller. Use a store for imperative or
-computed resources (requests, per-user views, in-memory data). Use a CRD for
-declarative state that controllers reconcile.
-
 ### System chart
 
-A chart Rancher installs and upgrades itself in the local cluster:
-rancher-webhook, fleet, remotedialer-proxy, turtles, operators.
+A chart Rancher installs and upgrades itself in the local cluster, at a version
+pinned by Rancher: rancher-webhook, fleet, remotedialer-proxy, turtles,
+operators. Users don't pick or install these; charts users install from Apps
+are app charts.
 
 - Installed by controllers in `pkg/controllers/dashboard/{systemcharts,webhookchart,fleetcharts}`
   through `system.Manager.Ensure` ([`pkg/catalogv2/system/system.go`](https://github.com/rancher/rancher/blob/669d48fb728a54856592ff689c277a4f7a26f12e/pkg/catalogv2/system/system.go#L348)).
@@ -259,8 +257,6 @@ rancher-webhook, fleet, remotedialer-proxy, turtles, operators.
   ([system.go L393](https://github.com/rancher/rancher/blob/669d48fb728a54856592ff689c277a4f7a26f12e/pkg/catalogv2/system/system.go#L393)), so
   `rancher-version` and `kube-version` annotations are not enforced for system
   charts.
-
-Not to be confused with app or catalog charts, which users install from Apps.
 
 ### Bundled charts, assets image
 
@@ -271,10 +267,9 @@ build.yaml and `assetsImage.tag` in the chart's `values.yaml`). The
 `rancher-charts-copy` init container unpacks it
 ([deployment.yaml L77-L83](https://github.com/rancher/rancher/blob/669d48fb728a54856592ff689c277a4f7a26f12e/chart/templates/deployment.yaml#L77-L83)).
 
-If the assets image is older than a version build.yaml pins, the system chart
-install fails with "specified version … doesn't exist in the index". It
-recovers only once Rancher fetches the upstream charts repo, and a failed
-fetch falls back to the bundle without logging anything.
+Until Rancher fetches the upstream charts repo, the bundle is the whole index,
+so the assets image must contain every chart version build.yaml pins. If a
+fetch fails, Rancher silently keeps using the bundle.
 
 ### steve
 
