@@ -9,7 +9,8 @@ Read a doc only when its trigger applies:
 - `docs/glossary.md`: when a Rancher, release or frameworks term is unclear,
   or before explaining one. Use its definitions.
 - `docs/environment.md`: before pushing, opening PRs, or calling the GitHub
-  API (credentials).
+  API (credentials), and before using docker or k3d (networking, shared
+  host).
 
 ## Repos
 
@@ -31,3 +32,6 @@ go run ./cmd/new-task lines [repo...]
   `rancher-new-task` skill.
 - Push to the fork. Open PRs only when asked, with the `rancher-pr` skill.
 - Backports: the `rancher-backport` skill.
+- A running Rancher (testing, reproducing): the `rancher-deploy` skill.
+- Low disk, or finishing a task that built images or clusters: the
+  `docker-host-cleanup` skill.
