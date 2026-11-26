@@ -1,5 +1,6 @@
 // Command new-task creates a task directory holding one git worktree per
 // requested repo, each based on the branch matching a Rancher release line.
+// `new-task lines` prints the branch of each repo for every supported line.
 //
 // Layout it maintains under the workspace root:
 //
@@ -16,6 +17,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -48,24 +50,30 @@ type taskState struct {
 }
 
 func main() {
+	run := runTask
+	if len(os.Args) > 1 && os.Args[1] == "lines" {
+		run = runLines
+	}
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "new-task:", err)
 		os.Exit(1)
 	}
 }
 
-func run() error {
-	defaultWorkspace := os.Getenv("RANCHER_WORKSPACE")
-	if defaultWorkspace == "" {
-		home, _ := os.UserHomeDir()
-		defaultWorkspace = filepath.Join(home, "work")
+func defaultWorkspace() string {
+	if ws := os.Getenv("RANCHER_WORKSPACE"); ws != "" {
+		return ws
 	}
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, "work")
+}
 
+func runTask() error {
 	line := flag.String("line", "", "Rancher release line, e.g. v2.16 (default: development line, main everywhere)")
-	workspace := flag.String("workspace", defaultWorkspace, "workspace root (env RANCHER_WORKSPACE)")
+	workspace := flag.String("workspace", defaultWorkspace(), "workspace root (env RANCHER_WORKSPACE)")
 	configPath := flag.String("config", "repos.json", "path to repos.json; its directory is treated as the home repo")
 	flag.Usage = func() {
-		fmt.Fprintf(flag.CommandLine.Output(), "usage: new-task [flags] <task> <repo>...\n\nRe-run with an existing task to add repos to it.\n\nflags:\n")
+		fmt.Fprintf(flag.CommandLine.Output(), "usage: new-task [flags] <task> <repo>...\n       new-task lines [flags] [repo...]\n\nRe-run with an existing task to add repos to it.\n\nflags:\n")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -135,6 +143,124 @@ func run() error {
 		}
 	}
 	return writeTaskFiles(taskDir, task, homeDir, cfg, state)
+}
+
+// runLines prints, for every supported release line, the branch each repo
+// uses. Supported lines are the release branches in rancher/rancher's
+// .github/renovate.json baseBranchPatterns on upstream main.
+func runLines() error {
+	fs := flag.NewFlagSet("lines", flag.ExitOnError)
+	workspace := fs.String("workspace", defaultWorkspace(), "workspace root (env RANCHER_WORKSPACE)")
+	configPath := fs.String("config", "repos.json", "path to repos.json")
+	fs.Usage = func() {
+		fmt.Fprintf(fs.Output(), "usage: new-task lines [flags] [repo...]\n\nPrints the branch of each repo (default: all) for every supported release line.\n\nflags:\n")
+		fs.PrintDefaults()
+	}
+	_ = fs.Parse(os.Args[2:])
+
+	cfg, _, err := loadConfig(*configPath)
+	if err != nil {
+		return err
+	}
+	if _, ok := cfg.Repos["rancher"]; !ok {
+		return errors.New(`repos.json has no "rancher" repo; it defines the supported lines`)
+	}
+	repoNames := fs.Args()
+	if len(repoNames) == 0 {
+		repoNames = sortedKeys(cfg.Repos)
+	}
+	for _, name := range repoNames {
+		if _, ok := cfg.Repos[name]; !ok {
+			return fmt.Errorf("unknown repo %q (known: %s)", name, strings.Join(sortedKeys(cfg.Repos), ", "))
+		}
+	}
+	ws, err := filepath.Abs(*workspace)
+	if err != nil {
+		return err
+	}
+
+	bares := map[string]string{}
+	for _, name := range append([]string{"rancher"}, repoNames...) {
+		if _, done := bares[name]; done {
+			continue
+		}
+		bare := filepath.Join(ws, ".bare", name+".git")
+		if err := ensureBare(bare, cfg.Repos[name]); err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		bares[name] = bare
+	}
+
+	renovate, err := gitOutput(bares["rancher"], "show", "refs/remotes/upstream/main:.github/renovate.json")
+	if err != nil {
+		return fmt.Errorf("reading .github/renovate.json from rancher upstream/main: %w", err)
+	}
+	lines, err := supportedLines(renovate)
+	if err != nil {
+		return err
+	}
+
+	header := append([]string{"line"}, repoNames...)
+	rows := [][]string{header}
+	for _, line := range lines {
+		row := []string{displayLine(line)}
+		for _, name := range repoNames {
+			branch, err := resolveBranch(bares[name], cfg.Repos[name].Branch, line)
+			if err != nil {
+				branch = "-" // not mapped for this line (e.g. no VERSION.md row)
+			}
+			row = append(row, branch)
+		}
+		rows = append(rows, row)
+	}
+	printTable(os.Stdout, rows)
+	return nil
+}
+
+// supportedLines returns "" (the development line) followed by vX.Y for each
+// release/vX.Y entry of baseBranchPatterns, in file order.
+func supportedLines(renovateJSON string) ([]string, error) {
+	var r struct {
+		BaseBranchPatterns []string `json:"baseBranchPatterns"`
+	}
+	if err := json.Unmarshal([]byte(renovateJSON), &r); err != nil {
+		return nil, fmt.Errorf("parsing renovate.json: %w", err)
+	}
+	var lines []string
+	for _, b := range r.BaseBranchPatterns {
+		switch {
+		case b == "main":
+			lines = append(lines, "")
+		case strings.HasPrefix(b, "release/"):
+			lines = append(lines, strings.TrimPrefix(b, "release/"))
+		default:
+			return nil, fmt.Errorf("renovate.json: unexpected base branch pattern %q", b)
+		}
+	}
+	if len(lines) == 0 {
+		return nil, errors.New("renovate.json: no baseBranchPatterns")
+	}
+	return lines, nil
+}
+
+func printTable(w io.Writer, rows [][]string) {
+	widths := make([]int, len(rows[0]))
+	for _, row := range rows {
+		for i, c := range row {
+			widths[i] = max(widths[i], len(c))
+		}
+	}
+	for _, row := range rows {
+		var b strings.Builder
+		for i, c := range row {
+			if i == len(row)-1 {
+				b.WriteString(c)
+			} else {
+				fmt.Fprintf(&b, "%-*s  ", widths[i], c)
+			}
+		}
+		fmt.Fprintln(w, b.String())
+	}
 }
 
 func loadConfig(path string) (*config, string, error) {

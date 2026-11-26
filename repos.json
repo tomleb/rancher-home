@@ -15,9 +15,29 @@
       "fork": "tomleb/rancher-webhook",
       "branch": { "strategy": "version-md", "column": "Rancher Minor Version" }
     },
+    "remotedialer-proxy": {
+      "upstream": "rancher/remotedialer-proxy",
+      "fork": "tomleb/rancher-remotedialer-proxy",
+      "branch": { "strategy": "version-md", "column": "Rancher Minor Version" }
+    },
+    "norman": {
+      "upstream": "rancher/norman",
+      "fork": "tomleb/rancher-norman",
+      "branch": { "strategy": "version-md", "column": "Matching Rancher Version" }
+    },
+    "apiserver": {
+      "upstream": "rancher/apiserver",
+      "fork": "tomleb/rancher-apiserver",
+      "branch": { "strategy": "version-md", "column": "Matching Rancher Version" }
+    },
     "wrangler": {
       "upstream": "rancher/wrangler",
       "fork": "tomleb/rancher-wrangler",
+      "branch": { "strategy": "main" }
+    },
+    "frameworks-automation": {
+      "upstream": "rancher/frameworks-automation",
+      "fork": "tomleb/rancher-frameworks-automation",
       "branch": { "strategy": "main" }
     }
   }

@@ -6,10 +6,11 @@ Home repo for Rancher work: shared agent instructions, skills, and the
 ## Layout
 
 ```
-AGENTS.md          instructions for agents started here or in a task dir
+AGENTS.md          instructions for agents, with a table of contents of docs/
 CLAUDE.md          points Claude Code at AGENTS.md
 repos.json         repos, their forks, and how each maps to a Rancher release line
 cmd/new-task/      creates task workspaces (Go, standard library only)
+docs/              shared docs: glossary, environment
 skills/            agent skills, one directory each
 ```
 
@@ -39,6 +40,13 @@ steve branch that its `VERSION.md` maps to Rancher v2.16, both on a new branch
 Run it again with the same task name to add repos to an existing task.
 
 `git push` in a task worktree pushes the task branch to your fork.
+
+To see the branch of each repo for every supported release line (the release
+branches listed in rancher/rancher's `.github/renovate.json`):
+
+```sh
+go run ./cmd/new-task lines [repo...]
+```
 
 Private forks are fetched with your normal git credentials (for GitHub,
 `gh auth setup-git` is enough).

@@ -23,6 +23,22 @@ const wranglerLikeVersionMD = `| Wrangler Branch | Wrangler Major version | Supp
 | release/v9 | v2.16 |
 `
 
+func TestSupportedLines(t *testing.T) {
+	got, err := supportedLines(`{"extends":["x"],"baseBranchPatterns":["main","release/v2.16","release/v2.15"]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(got, ",") != ",v2.16,v2.15" {
+		t.Fatalf("got %q", got)
+	}
+	if _, err := supportedLines(`{"baseBranchPatterns":["main","dev-*"]}`); err == nil {
+		t.Fatal("want error for unexpected pattern")
+	}
+	if _, err := supportedLines(`{}`); err == nil {
+		t.Fatal("want error for no patterns")
+	}
+}
+
 func TestBranchFromVersionMD(t *testing.T) {
 	tests := []struct {
 		name, content, column, line, want string

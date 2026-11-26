@@ -1,28 +1,33 @@
 # rancher-home
 
-Home repo for Tom Lebreux's (GitHub: tomleb) Rancher work. Skills live in
-`skills/`. Repos, forks and release-line mappings live in `repos.json`.
+Home repo for Tom Lebreux's (GitHub: tomleb) Rancher work. Start sessions here.
 
-## Other repos
+## Docs
 
-Each repo is cloned once, as a bare repo under `$RANCHER_WORKSPACE/.bare/` (default
-`~/work/.bare/`), with `origin` set to the fork and `upstream` set to the canonical
-repo. Don't clone them by hand: `new-task` creates the bare clones the first time a
-repo is used.
+Read a doc only when its trigger applies:
 
-- rancher (Rancher server and agent): upstream rancher/rancher, fork tomleb/rancher. Release branches are `release/vX.Y`.
-- steve (Kubernetes API proxy used by Rancher): upstream rancher/steve, fork tomleb/rancher-steve. Branch per Rancher minor, mapped in `VERSION.md` on upstream `main`.
-- webhook (Rancher admission webhook): upstream rancher/webhook, fork tomleb/rancher-webhook. Branch per Rancher minor, mapped in `VERSION.md` on upstream `main`.
-- wrangler (controller framework): upstream rancher/wrangler, fork tomleb/rancher-wrangler. Not tied to Rancher release lines.
+- `docs/glossary.md`: when a Rancher, release or frameworks term is unclear,
+  or before explaining one. Use its definitions.
+- `docs/environment.md`: before pushing, opening PRs, or calling the GitHub
+  API (credentials).
 
-## Starting work
+## Repos
 
-Every piece of work happens in a task directory created by `new-task`; see the
-`rancher-new-task` skill. Never commit on a bare clone's branches, and never
-reuse another task's directory.
+`repos.json` lists every repo with its upstream, Tom's fork, and how it maps
+to a release line. Each repo is cloned once as a bare repo under
+`$RANCHER_WORKSPACE/.bare/` (default `~/work/.bare/`), with `origin` as the
+fork and `upstream` as upstream. `new-task` creates these clones, so don't
+clone repos by hand.
 
-## Conventions
+To see which branch each repo uses for every supported release line:
 
-- Push branches to the fork (origin). Open PRs against upstream only when asked.
-- Credentials are never committed. Tools read them from `gh auth token` or the
-  existing git credential helper.
+```sh
+go run ./cmd/new-task lines [repo...]
+```
+
+## Working
+
+- All work happens in a task directory created by `new-task`; see the
+  `rancher-new-task` skill.
+- Push to the fork. Open PRs only when asked, with the `rancher-pr` skill.
+- Backports: the `rancher-backport` skill.
