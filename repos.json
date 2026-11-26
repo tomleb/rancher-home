@@ -1,0 +1,24 @@
+{
+  "repos": {
+    "rancher": {
+      "upstream": "rancher/rancher",
+      "fork": "tomleb/rancher-rancher",
+      "branch": { "strategy": "release-branch" }
+    },
+    "steve": {
+      "upstream": "rancher/steve",
+      "fork": "tomleb/rancher-steve",
+      "branch": { "strategy": "version-md", "column": "Matching Rancher Version" }
+    },
+    "webhook": {
+      "upstream": "rancher/webhook",
+      "fork": "tomleb/rancher-webhook",
+      "branch": { "strategy": "version-md", "column": "Rancher Minor Version" }
+    },
+    "wrangler": {
+      "upstream": "rancher/wrangler",
+      "fork": "tomleb/rancher-wrangler",
+      "branch": { "strategy": "main" }
+    }
+  }
+}
