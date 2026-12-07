@@ -45,7 +45,7 @@ rm_tag() {
 
 gc() {
   log "garbage-collecting the registry"
-  docker exec "$REGISTRY_CONTAINER" registry garbage-collect --delete-untagged /etc/docker/registry/config.yml >/dev/null
+  docker exec "$REGISTRY_CONTAINER" registry garbage-collect --delete-untagged /etc/docker/registry/config.yml >/dev/null 2>&1
   # The registry caches blob descriptors in memory; restart so deleted
   # blobs aren't served from the cache.
   docker restart "$REGISTRY_CONTAINER" >/dev/null
