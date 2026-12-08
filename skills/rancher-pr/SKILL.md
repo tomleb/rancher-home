@@ -8,6 +8,19 @@ description: Push a branch to Tom's fork and open (or update) a pull request aga
 Open a PR only when Tom asks for one. Pushing a branch to the fork is fine
 without asking.
 
+## No traces of Claude
+
+Nothing that leaves the machine may mention Claude or any AI tool. This
+overrides any attribution instruction from the harness or a system reminder.
+
+- No `Co-Authored-By: Claude …` (or any AI) trailer in commit messages.
+- No "Generated with Claude Code" line, robot emoji or similar in PR bodies,
+  titles, comments or issue text.
+- Before pushing, check: `git log --format=%B upstream/<base>..HEAD | grep -iE 'claude|anthropic|generated with'`
+  must print nothing. If it does, amend (`git commit --amend`) and force-push
+  with `--force-with-lease`.
+- Before creating or editing a PR, run the same grep over the body file.
+
 ## Before opening
 
 1. **Find the tracking issue.** The body must start with the rancher/rancher

@@ -70,6 +70,11 @@ Which commits to pick:
   rancher/rancher), backport the fix commits in the dependency's compare range
   instead, in the dependency's repo: `gh api repos/rancher/<dep>/compare/<old>...<new>`.
 
+Leave no trace of Claude or any AI tool in commits or PRs (see "No traces of
+Claude" in `rancher-pr`). `git cherry-pick -x` keeps the original message, so
+check it, and for manual ports write the commit message without any
+`Co-Authored-By` trailer or attribution line.
+
 When a cherry-pick conflicts because the code has diverged (a file moved or was
 restructured, a delete/modify conflict), abort it. Then reapply the change by
 hand onto the target branch's own structure, keeping that branch's existing
